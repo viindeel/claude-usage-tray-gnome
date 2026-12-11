@@ -53,7 +53,7 @@ public struct Config: Codable, Equatable {
 
     /// Loads the configuration. If the file does not exist, it is created with the defaults.
     /// If it exists but is invalid, the defaults are used without overwriting it.
-    public static func loadOrCreate(at url: URL = defaultURL) -> Config {
+    public static func loadOrCreate(at url: URL = Config.defaultURL) -> Config {
         if let data = try? Data(contentsOf: url) {
             return (try? parse(data)) ?? defaults
         }

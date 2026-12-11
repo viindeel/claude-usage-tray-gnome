@@ -23,7 +23,7 @@ A native macOS menu bar app that shows your Claude Code usage: the **5-hour** wi
 ```bash
 git clone https://github.com/viindeel/claude-usage-tray-gnome.git
 cd claude-usage-tray-gnome/macos
-swift test            # optional: runs the tests of the core logic
+swift test            # optional: tests of the core logic (may need the full Xcode, not just the Command Line Tools)
 ./build-app.sh
 cp -R "build/Claude Usage Tray.app" /Applications/
 open "/Applications/Claude Usage Tray.app"

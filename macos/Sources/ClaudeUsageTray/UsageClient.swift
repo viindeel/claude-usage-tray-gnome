@@ -19,13 +19,13 @@ actor UsageClient {
         request.setValue("claude-code/2.1.0", forHTTPHeaderField: "User-Agent")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
 
-        let data: Data
-        let response: URLResponse
+        let result: (Data, URLResponse)
         do {
-            (data, response) = try await URLSession.shared.data(for: request)
+            result = try await URLSession.shared.data(for: request)
         } catch {
             throw ApiError.network
         }
+        let (data, response) = result
         guard let http = response as? HTTPURLResponse else { throw ApiError.network }
 
         switch http.statusCode {

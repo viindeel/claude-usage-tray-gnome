@@ -59,7 +59,9 @@ public func parseUsage(_ data: Data) throws -> Usage {
     guard let raw = try? JSONDecoder().decode(RawUsage.self, from: data) else {
         throw ApiError.parse
     }
-    return Usage(fiveHour: try window(raw.five_hour), sevenDay: try window(raw.seven_day))
+    let fiveHour = try window(raw.five_hour)
+    let sevenDay = try window(raw.seven_day)
+    return Usage(fiveHour: fiveHour, sevenDay: sevenDay)
 }
 
 private func window(_ raw: RawWindow?) throws -> Window {
