@@ -1,15 +1,16 @@
 # claude-usage-tray
 
-A GNOME top-bar indicator (Linux) that shows your Claude Code usage: the **5-hour** window and the **weekly** window, with the percentage used and the time left until each reset.
+A top-bar indicator for GNOME (Linux) and the macOS menu bar that shows your Claude Code usage: the **5-hour** window and the **weekly** window, with the percentage used and the time left until each reset.
 
 ![Indicator in the GNOME top bar](docs/barra.png)
 
-There are two versions of the same indicator, with the same behaviour:
+There are versions for Linux and macOS, with the same behaviour:
 
-| | Version | Guide |
-|---|---|---|
-| 🦀 | **Rust** (recommended) | [rust/README.md](rust/README.md) |
-| 🐍 | **Python** | [python/README.md](python/README.md) |
+| | Version | Platform | Guide |
+|---|---|---|---|
+| 🦀 | **Rust** (recommended) | Linux (GNOME) | [rust/README.md](rust/README.md) |
+| 🐍 | **Python** | Linux (GNOME) | [python/README.md](python/README.md) |
+| 🍎 | **Swift** (experimental, not tested yet) | macOS 13+ | [macos/README.md](macos/README.md) |
 
 ## Memory usage
 
