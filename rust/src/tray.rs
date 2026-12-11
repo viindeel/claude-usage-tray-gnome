@@ -94,12 +94,11 @@ impl Tray for UsageTray {
         }
     }
 
+    /// Menu layout:
+    /// usage lines · Refresh now · Edit limits · Claude status block · Open status page · Quit
     fn menu(&self) -> Vec<MenuItem<Self>> {
         let mut items: Vec<MenuItem<Self>> =
             self.usage_lines.iter().map(|l| info_item(l)).collect();
-        items.push(MenuItem::Separator);
-        items.push(info_item("Claude status"));
-        items.extend(self.status_lines.iter().map(|l| info_item(l)));
         items.extend([
             MenuItem::Separator,
             MenuItem::Standard(StandardItem {
@@ -110,15 +109,21 @@ impl Tray for UsageTray {
                 ..Default::default()
             }),
             MenuItem::Standard(StandardItem {
-                label: "Open status page".into(),
-                activate: Box::new(|_: &mut UsageTray| open_status_page()),
-                ..Default::default()
-            }),
-            MenuItem::Standard(StandardItem {
                 label: "Edit limits".into(),
                 activate: Box::new(|_: &mut UsageTray| open_config()),
                 ..Default::default()
             }),
+            MenuItem::Separator,
+        ]);
+        // Claude status (status.claude.com), at the bottom of the menu.
+        items.extend(self.status_lines.iter().map(|l| info_item(l)));
+        items.extend([
+            MenuItem::Standard(StandardItem {
+                label: "Open status.claude.com".into(),
+                activate: Box::new(|_: &mut UsageTray| open_status_page()),
+                ..Default::default()
+            }),
+            MenuItem::Separator,
             MenuItem::Standard(StandardItem {
                 label: "Quit".into(),
                 activate: Box::new(|_: &mut UsageTray| {

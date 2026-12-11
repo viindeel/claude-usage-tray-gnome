@@ -9,9 +9,9 @@ A GNOME top-bar indicator that shows your Claude Code usage in the 5-hour window
 ## What it shows
 
 - An icon with two bars, "5h" and "7d", each with its usage percentage.
-- A menu with each window's percentage and reset time, how long is left, the data source, and when it was last updated.
-- A **Claude status** block: overall health, Claude Code / API / claude.ai, open incidents, 30-day success rates, and when status was last checked (polled in the background; no usage token sent).
-- Actions: "Refresh now", "Open status page", "Edit limits" (opens the configuration) and "Quit".
+- A menu with every usage limit Claude reports (session, weekly, per model when available), each with a severity colour, reset time and time left; this week's usage split by product; extra-usage spend when enabled; and when it was last updated.
+- At the bottom, a **Claude status** block mirroring status.claude.com: overall health, every top-level service, open incidents, maintenance in progress, 30-day success rates, and when status was last checked (polled in the background; no usage token sent).
+- Actions: "Refresh now", "Edit limits" (opens the configuration), "Open status.claude.com" and "Quit".
 
 Percentages come from the usage endpoint of Claude Code. If it fails, the indicator shows the last real data it got, with its age. It only estimates tokens from the local logs in `~/.claude/projects` if there has never been real data, and it says so in the menu.
 
@@ -36,16 +36,16 @@ cargo build --release
 
 `install.sh` copies the binary to `~/.local/bin/claude-usage-tray` and creates `~/.config/autostart/claude-usage-tray.desktop` with the absolute path, so it starts when you log in. Make sure `~/.local/bin` is in your `PATH` if you want to launch it by hand.
 
-### Upgrade from v2.0.0 (.deb)
+### Upgrade with the .deb
 
 On Linux Mint 22.x / Ubuntu 24.04:
 
 ```bash
-wget https://github.com/viindeel/claude-usage-tray-gnome/releases/download/v2.1.0/claude-usage-tray_2.1.0_amd64.deb
-sudo apt install ./claude-usage-tray_2.1.0_amd64.deb
+wget https://github.com/viindeel/claude-usage-tray-gnome/releases/download/v2.2.0/claude-usage-tray_2.2.0_amd64.deb
+sudo apt install ./claude-usage-tray_2.2.0_amd64.deb
 ```
 
-Or build a local package after `cargo build --release`: `./build-deb.sh` then `sudo apt install ./target/claude-usage-tray_2.1.0_amd64.deb`.
+Or build a local package after `cargo build --release`: `./build-deb.sh` then `sudo apt install ./target/claude-usage-tray_2.2.0_amd64.deb`.
 
 To start it now:
 
