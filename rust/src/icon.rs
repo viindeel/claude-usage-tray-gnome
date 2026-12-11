@@ -159,7 +159,7 @@ pub fn render_usage(five_hour: f64, seven_day: f64) -> Canvas {
 /// Converts the canvas to ARGB32 in network byte order (SNI icon_pixmap format).
 pub fn to_argb32(c: &Canvas) -> Vec<u8> {
     let mut out = Vec::with_capacity(c.rgba.len());
-    for px in c.rgba.chunks_exact(4) {
+    for px in c.rgba.as_chunks::<4>().0 {
         out.extend_from_slice(&[px[3], px[0], px[1], px[2]]);
     }
     out

@@ -4,11 +4,14 @@
 mod config;
 mod icon;
 mod local_estimate;
+mod service_status;
 mod tray;
 mod usage_api;
 
 use chrono::{DateTime, Local, Utc};
 use ksni::blocking::TrayMethods;
+use service_status::{menu_lines, spawn_poller, SharedStatus, ServiceStatusSnapshot};
+use std::sync::{Arc, Mutex};
 use std::sync::mpsc::{self, RecvTimeoutError};
 
 use config::Config;
@@ -25,12 +28,12 @@ type LastOk = Option<(Usage, DateTime<Utc>)>;
 /// 1. Current API data.
 /// 2. If the API fails, the last real data fetched (marked with its age).
 /// 3. Only if there has never been real data, an estimate from the local logs.
-fn build_snapshot(
+fn build_usage_snapshot(
     client: &mut UsageClient,
     cfg: &Config,
     now: DateTime<Utc>,
     last: &mut LastOk,
-) -> Snapshot {
+) -> (Vec<String>, f64, f64) {
     match client.fetch() {
         Ok(u) => {
             *last = Some((u, now));
@@ -43,7 +46,12 @@ fn build_snapshot(
     }
 }
 
-fn render_api(u: &Usage, now: DateTime<Utc>, updated: DateTime<Utc>, error: Option<String>) -> Snapshot {
+fn render_api(
+    u: &Usage,
+    now: DateTime<Utc>,
+    updated: DateTime<Utc>,
+    error: Option<String>,
+) -> (Vec<String>, f64, f64) {
     let p5 = u.five_hour.fraction;
     let pw = u.seven_day.fraction;
 
@@ -71,13 +79,10 @@ fn render_api(u: &Usage, now: DateTime<Utc>, updated: DateTime<Utc>, error: Opti
         estado,
     ];
 
-    Snapshot {
-        lines,
-        icon: icon::tray_icon(p5, pw),
-    }
+    (lines, p5, pw)
 }
 
-fn render_estimate(cfg: &Config, now: DateTime<Utc>, error: String) -> Snapshot {
+fn render_estimate(cfg: &Config, now: DateTime<Utc>, error: String) -> (Vec<String>, f64, f64) {
     let est = local_estimate::compute_from_disk(now, cfg.count_cache_reads);
     let p5 = est.tokens_5h as f64 / cfg.limit_5h_tokens.max(1) as f64;
     let pw = est.tokens_week as f64 / cfg.limit_week_tokens.max(1) as f64;
@@ -97,19 +102,33 @@ fn render_estimate(cfg: &Config, now: DateTime<Utc>, error: String) -> Snapshot 
             fmt_tokens(cfg.limit_week_tokens),
             time_left(est.reset_week, now)
         ),
-        format!(
-            "No API data ({error}): limits are approximate"
-        ),
+        format!("No API data ({error}): limits are approximate"),
     ];
 
+    (lines, p5, pw)
+}
+
+fn full_snapshot(
+    client: &mut UsageClient,
+    cfg: &Config,
+    now: DateTime<Utc>,
+    last: &mut LastOk,
+    status: &ServiceStatusSnapshot,
+) -> Snapshot {
+    let (usage_lines, p5, pw) = build_usage_snapshot(client, cfg, now, last);
+    let status_lines = menu_lines(status, now);
     Snapshot {
-        lines,
+        usage_lines,
+        status_lines,
         icon: icon::tray_icon(p5, pw),
     }
 }
 
 fn main() {
     let (refresh_tx, refresh_rx) = mpsc::channel::<()>();
+    let status_shared: SharedStatus = Arc::new(Mutex::new(ServiceStatusSnapshot::default()));
+    spawn_poller(Arc::clone(&status_shared), refresh_tx.clone());
+
     let handle = match UsageTray::new(refresh_tx).spawn() {
         Ok(h) => h,
         Err(e) => {
@@ -122,14 +141,47 @@ fn main() {
     let mut last: LastOk = None;
     loop {
         let cfg = config::load_or_create(&config::config_path());
-        let snapshot = build_snapshot(&mut client, &cfg, Utc::now(), &mut last);
+        let now = Utc::now();
+        let status = status_shared.lock().unwrap().clone();
+        let snapshot = full_snapshot(&mut client, &cfg, now, &mut last, &status);
         if handle.update(move |t| t.apply(snapshot)).is_none() {
             break; // the tray service has stopped
         }
-        // Sleep until the next refresh or until "Refresh now" is clicked.
+        // Sleep until the next refresh or until "Refresh now" / status poll wakes us.
         match refresh_rx.recv_timeout(cfg.refresh_interval()) {
             Ok(()) | Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => break,
         }
+    }
+}
+
+#[cfg(test)]
+mod render_tests {
+    use super::*;
+    use usage_api::{ApiError, Window};
+
+    #[test]
+    fn auth_invalid_label_is_actionable() {
+        assert_eq!(
+            ApiError::AuthInvalid.label(),
+            "token expired/invalid — open Claude Code"
+        );
+    }
+
+    #[test]
+    fn render_api_includes_windows() {
+        let now = Utc::now();
+        let u = Usage {
+            five_hour: Window {
+                fraction: 0.5,
+                resets_at: None,
+            },
+            seven_day: Window {
+                fraction: 0.1,
+                resets_at: None,
+            },
+        };
+        let (lines, _, _) = render_api(&u, now, now, None);
+        assert!(lines[0].contains("5h session: 50%"));
     }
 }

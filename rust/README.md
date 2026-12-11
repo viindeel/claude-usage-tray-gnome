@@ -10,7 +10,8 @@ A GNOME top-bar indicator that shows your Claude Code usage in the 5-hour window
 
 - An icon with two bars, "5h" and "7d", each with its usage percentage.
 - A menu with each window's percentage and reset time, how long is left, the data source, and when it was last updated.
-- Actions: "Refresh now", "Edit limits" (opens the configuration) and "Quit".
+- A **Claude status** block: overall health, Claude Code / API / claude.ai, open incidents, 30-day success rates, and when status was last checked (polled in the background; no usage token sent).
+- Actions: "Refresh now", "Open status page", "Edit limits" (opens the configuration) and "Quit".
 
 Percentages come from the usage endpoint of Claude Code. If it fails, the indicator shows the last real data it got, with its age. It only estimates tokens from the local logs in `~/.claude/projects` if there has never been real data, and it says so in the menu.
 
@@ -21,7 +22,7 @@ If the endpoint answers with HTTP 429 (rate limit), the indicator waits before a
 ## Requirements
 
 - GNOME with the **AppIndicator / KStatusNotifierItem** extension (package `gnome-shell-extension-appindicator` on Debian/Ubuntu) enabled.
-- Claude Code installed and signed in (the file `~/.claude/.credentials.json` must exist).
+- Claude Code installed and signed in (`~/.claude/.credentials.json`, or `$CLAUDE_CONFIG_DIR/.credentials.json`).
 - To compile: stable Rust with `cargo` (for example, via [rustup](https://rustup.rs)).
 
 ## Installation
@@ -34,6 +35,17 @@ cargo build --release
 ```
 
 `install.sh` copies the binary to `~/.local/bin/claude-usage-tray` and creates `~/.config/autostart/claude-usage-tray.desktop` with the absolute path, so it starts when you log in. Make sure `~/.local/bin` is in your `PATH` if you want to launch it by hand.
+
+### Upgrade from v2.0.0 (.deb)
+
+On Linux Mint 22.x / Ubuntu 24.04:
+
+```bash
+wget https://github.com/viindeel/claude-usage-tray-gnome/releases/download/v2.1.0/claude-usage-tray_2.1.0_amd64.deb
+sudo apt install ./claude-usage-tray_2.1.0_amd64.deb
+```
+
+Or build a local package after `cargo build --release`: `./build-deb.sh` then `sudo apt install ./target/claude-usage-tray_2.1.0_amd64.deb`.
 
 To start it now:
 
@@ -56,7 +68,7 @@ File: `~/.config/claude-usage-tray/config.json`. It is created with the default 
 
 - `limit_5h_tokens` and `limit_week_tokens`: limits used only for the local estimate.
 - `count_cache_reads`: if `true`, cache-read tokens count in the estimate.
-- `refresh_seconds`: refresh interval.
+- `refresh_seconds`: usage refresh interval (minimum **30** seconds).
 
 ## Development
 
@@ -65,7 +77,9 @@ cargo test
 cargo clippy
 ```
 
-Layout: `config.rs` (configuration), `usage_api.rs` (endpoint client and token reading), `local_estimate.rs` (estimate from the JSONL logs), `icon.rs` (icon drawing), `tray.rs` (menu and indicator) and `main.rs` (refresh loop).
+Layout: `config.rs` (configuration), `usage_api.rs` (endpoint client and token reading), `service_status.rs` (public status APIs), `local_estimate.rs` (estimate from the JSONL logs), `icon.rs` (icon drawing), `tray.rs` (menu and indicator) and `main.rs` (refresh loop).
+
+If the usage endpoint returns **401/403**, the tray waits 30 minutes before retrying and shows *token expired/invalid — open Claude Code* (it does not refresh OAuth tokens for you).
 
 ## Memory usage
 

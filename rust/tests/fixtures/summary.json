@@ -1,0 +1,44 @@
+{
+  "page": { "id": "test", "name": "Claude" },
+  "status": { "indicator": "minor", "description": "Partial System Outage" },
+  "components": [
+    {
+      "id": "1",
+      "name": "claude.ai",
+      "status": "operational",
+      "group": false
+    },
+    {
+      "id": "2",
+      "name": "Claude API (api.anthropic.com)",
+      "status": "operational",
+      "group": false
+    },
+    {
+      "id": "3",
+      "name": "Claude Code",
+      "status": "degraded_performance",
+      "group": false
+    },
+    {
+      "id": "4",
+      "name": "Claude on Cloud Platforms",
+      "status": "operational",
+      "group": true,
+      "components": []
+    }
+  ],
+  "incidents": [
+    {
+      "id": "abc",
+      "name": "Elevated errors in Claude Code",
+      "status": "investigating"
+    },
+    {
+      "id": "old",
+      "name": "Resolved thing",
+      "status": "resolved"
+    }
+  ],
+  "scheduled_maintenances": []
+}

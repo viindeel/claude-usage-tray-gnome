@@ -50,6 +50,8 @@ The token is only sent to Anthropic's endpoint. It is never printed or stored an
 
 Same file as on Linux: `~/.config/claude-usage-tray/config.json`. It is created with the defaults if missing, and read again on every refresh.
 
+The menu includes a **Claude status** section (same data sources as the Rust version) and **Open status page**.
+
 | Key | Default | Meaning |
 |---|---|---|
 | `limit_5h_tokens` | `2000000` | Tokens counted as 100% in the 5-hour window (local estimate only) |

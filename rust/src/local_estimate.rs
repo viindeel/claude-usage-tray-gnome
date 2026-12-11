@@ -191,7 +191,7 @@ pub fn estimate(events: &[Event], now: DateTime<Utc>) -> Estimate {
 
 /// Full estimate read from ~/.claude/projects.
 pub fn compute_from_disk(now: DateTime<Utc>, count_cache_reads: bool) -> Estimate {
-    let root = crate::config::home_dir().join(".claude/projects");
+    let root = crate::config::claude_projects_dir();
     let events = load_events(&root, now - Duration::days(7), count_cache_reads);
     estimate(&events, now)
 }

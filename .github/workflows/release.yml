@@ -1,0 +1,46 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  rust-linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build release binary
+        working-directory: rust
+        run: cargo build --release
+
+      - name: Build .deb
+        working-directory: rust
+        run: |
+          chmod +x build-deb.sh
+          ./build-deb.sh
+
+      - name: Package assets
+        working-directory: rust
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          cp target/release/claude-usage-tray "target/claude-usage-tray-linux-x86_64"
+          chmod +x target/claude-usage-tray-linux-x86_64
+          DEB="target/claude-usage-tray_${VERSION}_amd64.deb"
+          test -f "$DEB"
+          cd target
+          sha256sum claude-usage-tray-linux-x86_64 "$(basename "$DEB")" > SHA256SUMS
+
+      - name: Upload GitHub Release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            rust/target/claude-usage-tray-linux-x86_64
+            rust/target/claude-usage-tray_*_amd64.deb
+            rust/target/SHA256SUMS

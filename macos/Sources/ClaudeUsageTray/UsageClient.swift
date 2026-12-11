@@ -7,6 +7,7 @@ actor UsageClient {
     private let url = URL(string: "https://api.anthropic.com/api/oauth/usage")!
     private var backoffUntil: Date?
     private var consecutive429 = 0
+    private let authBackoff: TimeInterval = 1800
 
     func fetch() async throws -> Usage {
         if let until = backoffUntil, Date() < until { throw ApiError.backoff }
@@ -33,6 +34,9 @@ actor UsageClient {
             let usage = try parseUsage(data)
             consecutive429 = 0
             return usage
+        case 401, 403:
+            backoffUntil = Date().addingTimeInterval(authBackoff)
+            throw ApiError.authInvalid
         case 429:
             consecutive429 += 1
             var wait = backoffFor(consecutive: consecutive429)

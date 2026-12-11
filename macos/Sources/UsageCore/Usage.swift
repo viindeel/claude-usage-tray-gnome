@@ -25,6 +25,7 @@ public struct Usage: Equatable {
 public enum ApiError: Error, Equatable {
     /// Token missing or unreadable (the label contains no sensitive data).
     case credentials
+    case authInvalid
     case rateLimited
     case backoff
     case http(Int)
@@ -35,6 +36,7 @@ public enum ApiError: Error, Equatable {
     public var label: String {
         switch self {
         case .credentials: return "no credentials"
+        case .authInvalid: return "token expired/invalid — open Claude Code"
         case .rateLimited: return "HTTP 429"
         case .backoff: return "waiting after 429"
         case .http(let code): return "HTTP \(code)"

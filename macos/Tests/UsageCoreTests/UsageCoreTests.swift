@@ -65,10 +65,10 @@ final class ConfigTests: XCTestCase {
         XCTAssertThrowsError(try Config.parse(Data("{not json".utf8)))
     }
 
-    func testZeroRefreshIsCappedToOneSecond() {
+    func testZeroRefreshUsesMinimum() {
         var c = Config.defaults
         c.refreshSeconds = 0
-        XCTAssertEqual(c.refreshInterval, 1)
+        XCTAssertEqual(c.refreshInterval, TimeInterval(Config.minRefreshSeconds))
     }
 
     func testCreatesFileIfMissing() throws {
@@ -146,6 +146,33 @@ final class LocalEstimateTests: XCTestCase {
         var seen = Set<String>()
         let user = #"{"type": "user", "timestamp": "2026-12-10T10:00:00Z", "message": {"usage": {"input_tokens": 5}}}"#
         XCTAssertTrue(LocalEstimate.parseEvents(lines: [user, "not json"], countCacheReads: false, seen: &seen).isEmpty)
+    }
+}
+
+final class ServiceStatusTests: XCTestCase {
+    private let summaryJSON = """
+    {"status":{"description":"Partial System Outage"},"components":[
+    {"name":"claude.ai","status":"operational","group":false},
+    {"name":"Claude API (api.anthropic.com)","status":"operational","group":false},
+    {"name":"Claude Code","status":"degraded_performance","group":false}],
+    "incidents":[{"name":"Elevated errors","status":"investigating"}]}
+    """
+
+    private let availabilityJSON = """
+    {"groups":[
+    {"name":"Claude Code","components":[{"uptime_30d":99.96}]},
+    {"name":"Claude API (api.anthropic.com)","components":[{"uptime_30d":99.97},{"uptime_30d":99.95}]}
+    ]}
+    """
+
+    func testParsesSummaryAndAvailability() throws {
+        let (overall, components, incident) = try parseSummaryJSON(Data(summaryJSON.utf8))
+        XCTAssertEqual(overall, "Partial System Outage")
+        XCTAssertEqual(components.count, 3)
+        XCTAssertEqual(incident, "Elevated errors")
+        let (code, api) = try parseAvailabilityJSON(Data(availabilityJSON.utf8))
+        XCTAssertEqual(code, 99.96)
+        XCTAssertEqual(api, 99.95)
     }
 }
 

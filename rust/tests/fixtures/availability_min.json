@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {
+      "name": "Claude Code",
+      "components": [{ "name": "Conversations", "uptime_30d": 99.96 }]
+    },
+    {
+      "name": "Claude API (api.anthropic.com)",
+      "components": [
+        { "name": "Haiku-class", "uptime_30d": 99.97 },
+        { "name": "Sonnet-class", "uptime_30d": 99.95 }
+      ]
+    }
+  ]
+}

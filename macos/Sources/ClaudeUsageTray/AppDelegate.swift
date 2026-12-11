@@ -7,9 +7,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private let menu = NSMenu()
     private let client = UsageClient()
+    private let statusPoller = ServiceStatusPoller()
     private var timer: Timer?
     private var refreshing = false
-    private var lines: [String] = ["Loading…"]
+    private var usageLines: [String] = ["Loading…"]
+    private var statusLines: [String] = ["Claude status: loading…"]
 
     /// Last real API data and when it was fetched. While it exists, it is shown instead
     /// of an estimate when the API fails (for example, with HTTP 429).
@@ -23,6 +25,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.autoenablesItems = false
         statusItem.menu = menu
         rebuildMenu()
+
+        statusPoller.start { [weak self] in
+            Task { @MainActor in
+                await self?.mergeStatusIntoMenu()
+            }
+        }
+
         Task { await refresh() }
     }
 
@@ -33,6 +42,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         timer = Timer.scheduledTimer(withTimeInterval: seconds, repeats: false) { [weak self] _ in
             Task { @MainActor in await self?.refresh() }
         }
+    }
+
+    private func mergeStatusIntoMenu() async {
+        let snap = await statusPoller.currentSnapshot()
+        statusLines = serviceStatusMenuLines(snap, now: Date())
+        rebuildMenu()
     }
 
     /// Order of preference:
@@ -66,8 +81,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         statusItem.button?.image = StatusIcon.image(fiveHour: snapshot.fiveHour, week: snapshot.week)
         statusItem.button?.title = " " + snapshot.title
-        lines = snapshot.lines
-        rebuildMenu()
+        usageLines = snapshot.lines
+        await mergeStatusIntoMenu()
         scheduleNext(after: config.refreshInterval)
     }
 
@@ -75,13 +90,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func rebuildMenu() {
         menu.removeAllItems()
-        for line in lines {
+        for line in usageLines {
+            let item = NSMenuItem(title: line, action: nil, keyEquivalent: "")
+            item.isEnabled = false
+            menu.addItem(item)
+        }
+        menu.addItem(.separator())
+        let header = NSMenuItem(title: "Claude status", action: nil, keyEquivalent: "")
+        header.isEnabled = false
+        menu.addItem(header)
+        for line in statusLines {
             let item = NSMenuItem(title: line, action: nil, keyEquivalent: "")
             item.isEnabled = false
             menu.addItem(item)
         }
         menu.addItem(.separator())
         menu.addItem(actionItem("Refresh now", #selector(refreshNow), key: "r"))
+        menu.addItem(actionItem("Open status page", #selector(openStatusPage), key: ""))
         menu.addItem(actionItem("Edit limits", #selector(editLimits), key: ","))
 
         let login = actionItem("Open at login", #selector(toggleLogin), key: "")
@@ -101,6 +126,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func refreshNow() {
         Task { await refresh() }
+    }
+
+    @objc private func openStatusPage() {
+        if let url = URL(string: "https://status.claude.com") {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     @objc private func editLimits() {
