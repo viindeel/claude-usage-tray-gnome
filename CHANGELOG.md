@@ -2,6 +2,25 @@
 
 All notable changes to this project are documented here.
 
+## [2.2.0] — 2026-12-11
+
+### Added
+
+- **All usage limits** in the menu (Rust): every limit the usage endpoint reports (current session, weekly, per model such as Opus or Sonnet when the plan has them), each with a severity colour (🟢 / 🟡 / 🔴) from the server.
+- **Weekly usage by product**: share of the weekly limit used by Claude Code, Chats, Cowork…, sorted from largest to smallest.
+- **Extra usage** spend line when extra usage is enabled.
+
+### Changed
+
+- The **Claude status** block moves to the **bottom of the menu** (just above *Quit*) and mirrors status.claude.com: every top-level service, open incidents (up to 3) and maintenance in progress. The action is now *Open status.claude.com*.
+- Reset times read as today's time, *tomorrow HH:MM*, or a date.
+- The icon bars use the precise percentages when the server sends them.
+
+### Fixed
+
+- Long incident titles were cut by bytes, which could crash the tray with non-ASCII characters.
+- The stale status line said "ago" twice.
+
 ## [2.1.0] — 2026-12-11
 
 ### Added
@@ -32,6 +51,7 @@ All notable changes to this project are documented here.
 
 - Initial Python indicator.
 
+[2.2.0]: https://github.com/viindeel/claude-usage-tray-gnome/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/viindeel/claude-usage-tray-gnome/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/viindeel/claude-usage-tray-gnome/releases/tag/v2.0.0
 [1.0.0]: https://github.com/viindeel/claude-usage-tray-gnome/releases/tag/v1.0.0

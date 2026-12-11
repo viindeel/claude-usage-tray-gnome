@@ -243,7 +243,7 @@ fn group_min_uptime_30d(root: &AvailabilityRoot, group_name: &str) -> Option<f64
 fn fetch_url(url: &str) -> Result<String, FetchError> {
     let response = ureq::get(url)
         .set("Accept", "application/json")
-        .set("User-Agent", "claude-usage-tray/2.1.0 (status poll)")
+        .set("User-Agent", "claude-usage-tray/2.2.0 (status poll)")
         .timeout(FETCH_TIMEOUT)
         .call();
     match response {
