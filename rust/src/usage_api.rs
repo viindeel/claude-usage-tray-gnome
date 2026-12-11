@@ -4,7 +4,7 @@
 use chrono::{DateTime, Utc};
 use serde::Deserialize;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::{Duration, Instant};
 
 const USAGE_URL: &str = "https://api.anthropic.com/api/oauth/usage";
@@ -12,6 +12,8 @@ const TIMEOUT: Duration = Duration::from_secs(10);
 /// Wait after the first 429; each consecutive 429 doubles it up to the maximum.
 const RATE_LIMIT_BASE: Duration = Duration::from_secs(300);
 const RATE_LIMIT_MAX: Duration = Duration::from_secs(3600);
+/// Do not retry the usage endpoint every refresh after 401/403 (token invalid/expired).
+const AUTH_BACKOFF: Duration = Duration::from_secs(1800);
 
 /// Wait after `consecutivos` consecutive HTTP 429s: 5, 10, 20, 40 and at most 60 minutes.
 pub fn backoff_for(consecutivos: u32) -> Duration {
@@ -36,6 +38,8 @@ pub struct Usage {
 pub enum ApiError {
     /// Token missing or unreadable (the message contains no sensitive data).
     Credentials,
+    /// HTTP 401/403: token expired or invalid; user must sign in via Claude Code again.
+    AuthInvalid,
     RateLimited,
     Backoff,
     Http(u16),
@@ -48,6 +52,7 @@ impl ApiError {
     pub fn label(&self) -> String {
         match self {
             ApiError::Credentials => "no credentials".into(),
+            ApiError::AuthInvalid => "token expired/invalid — open Claude Code".into(),
             ApiError::RateLimited => "HTTP 429".into(),
             ApiError::Backoff => "waiting after 429".into(),
             ApiError::Http(code) => format!("HTTP {code}"),
@@ -79,10 +84,6 @@ struct Credentials {
 struct OAuth {
     #[serde(rename = "accessToken")]
     access_token: Option<String>,
-}
-
-pub fn credentials_path() -> PathBuf {
-    crate::config::home_dir().join(".claude/.credentials.json")
 }
 
 /// Extracts claudeAiOauth.accessToken from the credentials JSON.
@@ -145,7 +146,7 @@ impl UsageClient {
             }
             self.backoff_until = None;
         }
-        let token = read_token(&credentials_path())?;
+        let token = read_token(&crate::config::credentials_path())?;
         let response = ureq::get(USAGE_URL)
             .set("Authorization", &format!("Bearer {token}"))
             .set("anthropic-beta", "oauth-2025-04-20")
@@ -159,6 +160,10 @@ impl UsageClient {
                 let usage = parse_usage(&body)?;
                 self.consecutive_429 = 0;
                 Ok(usage)
+            }
+            Err(ureq::Error::Status(code, _)) if code == 401 || code == 403 => {
+                self.backoff_until = Some(Instant::now() + AUTH_BACKOFF);
+                Err(ApiError::AuthInvalid)
             }
             Err(ureq::Error::Status(429, resp)) => {
                 self.consecutive_429 = self.consecutive_429.saturating_add(1);
@@ -235,5 +240,9 @@ mod tests {
     fn error_labels() {
         assert_eq!(ApiError::RateLimited.label(), "HTTP 429");
         assert_eq!(ApiError::Http(500).label(), "HTTP 500");
+        assert_eq!(
+            ApiError::AuthInvalid.label(),
+            "token expired/invalid — open Claude Code"
+        );
     }
 }

@@ -87,8 +87,7 @@ public enum LocalEstimate {
 
     /// Loads the events of all .jsonl files modified since `since - 1 day`, sorted by date.
     public static func loadEvents(since: Date, countCacheReads: Bool,
-                                  root: URL = FileManager.default.homeDirectoryForCurrentUser
-                                      .appendingPathComponent(".claude/projects")) -> [UsageEvent] {
+                                  root: URL = Config.claudeProjectsDirectory) -> [UsageEvent] {
         let cutoff = since.addingTimeInterval(-86400)
         guard let walker = FileManager.default.enumerator(
             at: root, includingPropertiesForKeys: [.contentModificationDateKey]) else { return [] }

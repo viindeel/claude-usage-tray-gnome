@@ -25,11 +25,31 @@ impl Default for Config {
     }
 }
 
+/// Minimum allowed `refresh_seconds` in config (also enforced when reading).
+pub const MIN_REFRESH_SECONDS: u64 = 30;
+
 impl Config {
-    /// Interval between refreshes; never less than 1 s.
+    /// Interval between usage refreshes; never less than [`MIN_REFRESH_SECONDS`].
     pub fn refresh_interval(&self) -> Duration {
-        Duration::from_secs(self.refresh_seconds.max(1))
+        Duration::from_secs(self.refresh_seconds.max(MIN_REFRESH_SECONDS))
     }
+}
+
+/// Claude Code config directory (`CLAUDE_CONFIG_DIR` or `~/.claude`).
+pub fn claude_config_dir() -> PathBuf {
+    std::env::var_os("CLAUDE_CONFIG_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| home_dir().join(".claude"))
+}
+
+/// `~/.claude/projects` or `$CLAUDE_CONFIG_DIR/projects`.
+pub fn claude_projects_dir() -> PathBuf {
+    claude_config_dir().join("projects")
+}
+
+/// OAuth credentials file used by Claude Code.
+pub fn credentials_path() -> PathBuf {
+    claude_config_dir().join(".credentials.json")
 }
 
 pub fn home_dir() -> PathBuf {
@@ -95,9 +115,9 @@ mod tests {
     }
 
     #[test]
-    fn zero_refresh_is_capped_to_one_second() {
+    fn zero_refresh_uses_minimum() {
         let c = Config { refresh_seconds: 0, ..Config::default() };
-        assert_eq!(c.refresh_interval(), Duration::from_secs(1));
+        assert_eq!(c.refresh_interval(), Duration::from_secs(MIN_REFRESH_SECONDS));
     }
 
     #[test]

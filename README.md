@@ -39,8 +39,39 @@ It needs a graphical session, because the Python version requires GTK.
 
 - The icon has two bars, "5h" and "7d", each with its percentage.
 - The menu shows the percentage of each window, the reset time, how long is left, and where the data comes from.
-- Every 60 seconds it fetches the real percentage from Anthropic's API using your local Claude Code token.
+- Every 60 seconds (configurable, minimum 30 s) it fetches the real percentage from Anthropic's API using your local Claude Code token.
 - If the API does not respond, it shows the last real data with its age. It only estimates from your local logs if there has never been real data, and it says so.
+- A **Claude status** section in the menu shows whether Claude services are healthy (from [status.claude.com](https://status.claude.com)), without opening a browser.
+
+## Upgrading on Linux (Mint, Ubuntu, etc.)
+
+**From the `.deb` (recommended):** download `claude-usage-tray_2.1.0_amd64.deb` from the [latest release](https://github.com/viindeel/claude-usage-tray-gnome/releases), verify with `SHA256SUMS`, then install over your existing package:
+
+```bash
+sudo apt install ./claude-usage-tray_2.1.0_amd64.deb
+```
+
+Restart the indicator (log out/in, or kill `claude-usage-tray` and let autostart run it again). Config in `~/.config/claude-usage-tray/config.json` is kept.
+
+**From source:**
+
+```bash
+cd claude-usage-tray-gnome/rust
+git pull
+cargo build --release
+./install.sh
+```
+
+If you use the system-wide `.deb` autostart (`/etc/xdg/autostart`), disable the user autostart from `install.sh` or prefer only one autostart entry to avoid two instances.
+
+## Releases
+
+Tagged releases (`v*`) are built by GitHub Actions: Linux x86_64 binary, `.deb`, and checksums. To publish after merging, tag and push:
+
+```bash
+git tag v2.1.0
+git push origin v2.1.0
+```
 
 ## Disclaimer
 

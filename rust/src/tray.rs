@@ -9,13 +9,16 @@ use std::sync::mpsc::Sender;
 
 /// Content published on each refresh.
 pub struct Snapshot {
-    /// Informational menu lines (disabled).
-    pub lines: Vec<String>,
+    /// Usage window lines (disabled menu items).
+    pub usage_lines: Vec<String>,
+    /// Claude service status section (disabled menu items).
+    pub status_lines: Vec<String>,
     pub icon: Icon,
 }
 
 pub struct UsageTray {
-    lines: Vec<String>,
+    usage_lines: Vec<String>,
+    status_lines: Vec<String>,
     icon: Icon,
     /// Asks the main thread for an immediate refresh ("Refresh now").
     refresh_tx: Sender<()>,
@@ -24,14 +27,16 @@ pub struct UsageTray {
 impl UsageTray {
     pub fn new(refresh_tx: Sender<()>) -> Self {
         UsageTray {
-            lines: vec!["Loading…".into()],
+            usage_lines: vec!["Loading…".into()],
+            status_lines: vec!["Claude status: loading…".into()],
             icon: crate::icon::tray_icon(0.0, 0.0),
             refresh_tx,
         }
     }
 
     pub fn apply(&mut self, snapshot: Snapshot) {
-        self.lines = snapshot.lines;
+        self.usage_lines = snapshot.usage_lines;
+        self.status_lines = snapshot.status_lines;
         self.icon = snapshot.icon;
     }
 }
@@ -50,6 +55,18 @@ fn open_config() {
     std::thread::spawn(move || {
         let _ = Command::new("xdg-open")
             .arg(&path)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    });
+}
+
+fn open_status_page() {
+    const URL: &str = "https://status.claude.com";
+    std::thread::spawn(move || {
+        let _ = Command::new("xdg-open")
+            .arg(URL)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -78,7 +95,11 @@ impl Tray for UsageTray {
     }
 
     fn menu(&self) -> Vec<MenuItem<Self>> {
-        let mut items: Vec<MenuItem<Self>> = self.lines.iter().map(|l| info_item(l)).collect();
+        let mut items: Vec<MenuItem<Self>> =
+            self.usage_lines.iter().map(|l| info_item(l)).collect();
+        items.push(MenuItem::Separator);
+        items.push(info_item("Claude status"));
+        items.extend(self.status_lines.iter().map(|l| info_item(l)));
         items.extend([
             MenuItem::Separator,
             MenuItem::Standard(StandardItem {
@@ -86,6 +107,11 @@ impl Tray for UsageTray {
                 activate: Box::new(|t: &mut UsageTray| {
                     let _ = t.refresh_tx.send(());
                 }),
+                ..Default::default()
+            }),
+            MenuItem::Standard(StandardItem {
+                label: "Open status page".into(),
+                activate: Box::new(|_: &mut UsageTray| open_status_page()),
                 ..Default::default()
             }),
             MenuItem::Standard(StandardItem {

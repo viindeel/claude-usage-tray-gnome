@@ -39,12 +39,26 @@ public struct Config: Codable, Equatable {
         refreshSeconds = try c.decodeIfPresent(Int.self, forKey: .refreshSeconds) ?? d.refreshSeconds
     }
 
-    /// Interval between refreshes; never less than 1 s.
-    public var refreshInterval: TimeInterval { TimeInterval(max(refreshSeconds, 1)) }
+    public static let minRefreshSeconds = 30
+
+    /// Interval between usage refreshes; never less than [`minRefreshSeconds`].
+    public var refreshInterval: TimeInterval {
+        TimeInterval(max(refreshSeconds, Config.minRefreshSeconds))
+    }
 
     public static var defaultURL: URL {
         FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent(".config/claude-usage-tray/config.json")
+    }
+
+    public static var claudeProjectsDirectory: URL {
+        let base: URL
+        if let dir = ProcessInfo.processInfo.environment["CLAUDE_CONFIG_DIR"] {
+            base = URL(fileURLWithPath: dir, isDirectory: true)
+        } else {
+            base = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude")
+        }
+        return base.appendingPathComponent("projects")
     }
 
     public static func parse(_ data: Data) throws -> Config {

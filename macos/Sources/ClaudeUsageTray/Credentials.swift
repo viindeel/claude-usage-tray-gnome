@@ -11,9 +11,15 @@ import UsageCore
 enum Credentials {
     static let keychainService = "Claude Code-credentials"
 
+    static func claudeConfigDirectory() -> URL {
+        if let dir = ProcessInfo.processInfo.environment["CLAUDE_CONFIG_DIR"] {
+            return URL(fileURLWithPath: dir, isDirectory: true)
+        }
+        return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude")
+    }
+
     static func loadToken() throws -> String {
-        let file = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent(".claude/.credentials.json")
+        let file = claudeConfigDirectory().appendingPathComponent(".credentials.json")
         if let data = try? Data(contentsOf: file), let token = try? tokenFromJSON(data) {
             return token
         }

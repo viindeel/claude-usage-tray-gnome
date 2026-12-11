@@ -1,5 +1,7 @@
 # claude-usage-tray (Python)
 
+> **Note (v2.1.0):** Claude service status in the tray menu is implemented in the [Rust](../rust/README.md) and [macOS](../macos/README.md) versions first. Python parity is planned as a follow-up.
+
 > This is the Python version. The Rust version is in [`../rust`](../rust/README.md). Memory comparison in the [main README](../README.md).
 
 A GNOME top-bar indicator (Linux) that shows your Claude Code usage: the **5-hour** window and the **weekly** window, with the percentage used and the time left until each reset.
